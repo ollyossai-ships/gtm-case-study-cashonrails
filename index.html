@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case study: a signal-led outbound system for Cashonrails | Olly Ossai</title>
+<meta name="description" content="How I built an outbound GTM system for an African payments company: a hiring signal in Clay, ICP routing, Clay Audiences and Sequencer, a HubSpot handoff and n8n automation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Personal brand tokens: swap these to rebrand the whole page */
+:root{
+  --ink:#14171F;      /* text, dark surfaces */
+  --paper:#F6F3EE;    /* page background */
+  --card:#FFFFFF;     /* cards */
+  --sand:#E9E1D3;     /* borders, quiet fills */
+  --slate:#5A6070;    /* secondary text */
+  --accent:#E8623A;   /* ember: numbers, highlights, links */
+  --accent-soft:#FBE3D9;
+  --ok:#2F7D5B; --bad:#B4412A;
+  --head:"Space Grotesk",system-ui,sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --max:1080px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(36px,5.4vw,60px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,38px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 14px}
+.muted{color:var(--slate)}
+.mono{font-family:var(--mono);font-size:.82em;letter-spacing:.02em}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgba(246,243,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--sand)}
+.nav .wrap{display:flex;align-items:center;gap:22px;height:56px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.nav .me{font-family:var(--head);font-weight:700;margin-right:auto}
+.nav a{text-decoration:none;font-size:14px;color:var(--slate)}
+.nav a:hover{color:var(--ink)}
+
+/* hero */
+.hero{padding:72px 0 40px}
+.kicker{display:inline-flex;gap:10px;align-items:center;font-family:var(--mono);font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.08em;margin-bottom:22px}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:20px;max-width:760px;margin:22px 0 28px;color:#2b303b}
+.client{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;padding:18px 0;border-top:1px solid var(--sand);border-bottom:1px solid var(--sand)}
+.client img{height:26px;width:auto}
+.client .meta{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:14px;color:var(--slate)}
+.client .meta b{color:var(--ink);font-weight:600}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--sand);border:1px solid var(--sand);border-radius:16px;overflow:hidden;margin:36px 0 10px}
+.stat{background:var(--card);padding:22px 20px}
+.stat .n{font-family:var(--head);font-size:40px;font-weight:700;color:var(--accent);line-height:1}
+.stat .l{font-size:14px;color:var(--slate);margin-top:8px}
+.note{font-size:14px;color:var(--slate)}
+
+/* sections */
+section{padding:72px 0;border-top:1px solid var(--sand)}
+.sec-head{display:grid;grid-template-columns:120px 1fr;gap:24px;margin-bottom:34px}
+.sec-num{font-family:var(--mono);color:var(--accent);font-size:14px;padding-top:12px}
+.sec-head p{max-width:720px;margin-top:12px;color:#2b303b}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.card{background:var(--card);border:1px solid var(--sand);border-radius:14px;padding:24px}
+.card h3{margin-bottom:10px}
+.card ul{margin:0;padding-left:18px}
+.card li{margin-bottom:6px}
+.pill{display:inline-block;font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:#8a3317;margin:0 6px 6px 0}
+.pill.grey{background:var(--sand);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--sand);vertical-align:top}
+th{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--slate);font-weight:500}
+.tbl{background:var(--card);border:1px solid var(--sand);border-radius:14px;overflow:hidden;overflow-x:auto}
+.quote{border-left:3px solid var(--accent);padding:4px 0 4px 18px;font-size:19px;margin:24px 0}
+
+/* system map */
+.board{display:block;background:var(--card);border:1px solid var(--sand);border-radius:16px;overflow:hidden}
+.board img{width:100%}
+.board-cap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--sand);font-size:14px;color:var(--slate)}
+.phase{margin-top:36px}
+.phase h3{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.phase h3 span{font-family:var(--mono);font-size:12px;background:var(--ink);color:var(--paper);padding:4px 10px;border-radius:99px;font-weight:500}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.steps.four{grid-template-columns:repeat(4,1fr)}
+.step{background:var(--card);border:1px solid var(--sand);border-radius:12px;padding:16px 18px}
+.step .id{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.step b{display:block;font-family:var(--head);font-size:17px;margin:2px 0 6px}
+.step p{font-size:15px;margin:0;color:#2b303b}
+.step .tool{font-family:var(--mono);font-size:11px;color:var(--slate);margin-top:10px;text-transform:uppercase;letter-spacing:.06em}
+.step.gate{background:var(--accent-soft);border-color:#f3c3ae}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.shot{background:var(--card);border:1px solid var(--sand);border-radius:14px;overflow:hidden;margin:0}
+.shot.wide{grid-column:1/-1}
+.shot a{display:block;border-bottom:1px solid var(--sand);background:#fafafa}
+.shot img{width:100%;height:auto}
+.shot figcaption{padding:14px 18px;font-size:14px;color:var(--slate)}
+.shot figcaption b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;font-size:15px}
+.btn:hover{color:var(--paper);background:#000}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+
+/* funnel */
+.funnel{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:220px 1fr 70px;align-items:center;gap:14px;font-size:15px}
+.bar .track{height:14px;background:var(--sand);border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:99px}
+.bar .v{font-family:var(--mono);text-align:right}
+.broke{display:grid;gap:14px}
+.broke .row{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--card);border:1px solid var(--sand);border-radius:12px;overflow:hidden}
+.broke .row > div{padding:16px 18px;font-size:15px}
+.broke .row > div:first-child{border-right:1px solid var(--sand)}
+.broke .lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.broke .what .lbl{color:var(--bad)} .broke .fix .lbl{color:var(--ok)}
+
+.next{counter-reset:n;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.next .card{position:relative;padding-left:62px}
+.next .card::before{counter-increment:n;content:counter(n,decimal-leading-zero);position:absolute;left:22px;top:24px;font-family:var(--mono);color:var(--accent)}
+
+footer{padding:48px 0 64px;border-top:1px solid var(--sand);font-size:14px;color:var(--slate)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .stats{grid-template-columns:1fr 1fr}
+  .sec-head{grid-template-columns:1fr;gap:6px}
+  .cols,.gallery,.next{grid-template-columns:1fr}
+  .steps,.steps.four{grid-template-columns:1fr 1fr}
+  .broke .row{grid-template-columns:1fr}
+  .broke .row > div:first-child{border-right:0;border-bottom:1px solid var(--sand)}
+  .bar{grid-template-columns:130px 1fr 54px}
+}
+@media (max-width:520px){.steps,.steps.four{grid-template-columns:1fr}.stat .n{font-size:32px}}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <span class="me">Olly Ossai</span>
+  <a href="#problem">Problem</a><a href="#icp">ICP and signal</a><a href="#system">System</a><a href="#build">Build</a><a href="#decisions">Decisions</a><a href="#results">Results</a><a href="#next">Next</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker"><i></i>Case study, GTM engineering, Nov to Dec 2026</div>
+  <h1>A signal-led outbound system for an <em>African payments</em> company</h1>
+  <p class="lede">I built Cashonrails' outbound engine from start to finish: a hiring signal that finds companies deciding on payments right now, ICP checks that route each one to one of nine message angles, Clay Audiences and Sequencer, a handoff into HubSpot, and an n8n automation. This page walks through how it works, what it found and what broke on the way.</p>
+  <div class="client">
+    <a href="https://www.cashonrails.com/" target="_blank" rel="noopener"><img src="assets/cashonrails-logo.svg" alt="Cashonrails"></a>
+    <div class="meta">
+      <span><b>Client</b> Cashonrails (cashonrails.com)</span>
+      <span><b>My role</b> Senior Product Marketing Manager, GTM build</span>
+      <span><b>Stack</b> Clay, Clay Audiences and Sequencer, HubSpot, n8n, Claude Code</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="n">187</div><div class="l">job posts pulled from 15 markets, at 0 credits</div></div>
+    <div class="stat"><div class="n">9</div><div class="l">companies passed every ICP check, out of 44 enriched</div></div>
+    <div class="stat"><div class="n">13 / 14</div><div class="l">work emails found for the people chosen</div></div>
+    <div class="stat"><div class="n">39.6</div><div class="l">Clay credits for the whole build</div></div>
+  </div>
+  <p class="note">Live counts from Clay on 4 December 2026. No emails have been sent yet: sending inboxes are still a management decision, so there are no reply or meeting numbers. The HubSpot handoff was tested end to end with test records.</p>
+</div></header>
+
+<section id="problem"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">01</div><div>
+    <h2>The company and the problem</h2>
+    <p>Cashonrails is payment infrastructure for businesses selling across Africa. One API lets a business collect payments across 15 African markets, by the methods people in each country actually use (cards, mobile money, USSD, bank transfers), and pay out to bank accounts, mobile wallets and cards. With Merchant of Record coverage, a business can go live without registering a separate entity in each market. The company is based in Lagos.</p>
+  </div></div>
+  <div class="cols">
+    <div class="card">
+      <h3>Who they sell to</h3>
+      <p><span class="pill">Primary</span> Licensed betting and iGaming operators, and payment companies that need aggregated African rails.</p>
+      <p><span class="pill grey">Exploring</span> Forex brokers, fintechs, DTC and e-commerce brands.</p>
+      <p style="margin:0">The buying group is a <b>Head of Payments</b> (runs the evaluation), a <b>CFO or finance lead</b> (signs) and a <b>CTO</b> (owns the integration).</p>
+    </div>
+    <div class="card">
+      <h3>The GTM challenge</h3>
+      <ul>
+        <li>The right buyers are few, and the window when they change payment providers is short and hard to spot.</li>
+        <li>Generic lists burn credits on companies with no reason to talk now.</li>
+        <li>Gaming adds a hard rule: never contact an unlicensed operator.</li>
+        <li>The CEO owns every qualified lead until sales managers join, so the handoff has to be clean and only send real fits.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="quote">The goal: find companies at the moment they are deciding on payments, say something specific to their situation, and hand only real fits to the CEO.</p>
+</div></section>
+
+<section id="icp"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">02</div><div>
+    <h2>ICP and signal</h2>
+    <p>I built the ICP in five layers (firmographic, technographic, intent, persona, engagement readiness), then scored every candidate signal on four tests from 1 to 3: a clear buying reason, enough volume, data I could actually get, and a natural story to tell. Signal first, ICP second: every workflow starts from a signal and then filters to the ICP.</p>
+  </div></div>
+  <div class="cols">
+    <div class="card">
+      <h3>The signal I chose</h3>
+      <p><b>A company posts a job for a payments role, or for a country or Africa-regional leader, in one of the 15 covered markets.</b></p>
+      <p>Why this one:</p>
+      <ul>
+        <li>Highest score of any signal: <b>11 of 12</b>.</li>
+        <li>An empty payments seat or a new country leader means payment decisions are being made now.</li>
+        <li>Clay's Find Jobs source costs <b>0 credits</b>, so the top of the funnel is free.</li>
+        <li>One build works for every segment by swapping keywords.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The ICP checks every company must pass</h3>
+      <table>
+        <tr><th>Check</th><th>Rule</th></tr>
+        <tr><td>Market</td><td>Job country is one of the 15 covered markets (country names, spellings and main cities)</td></tr>
+        <tr><td>Segment</td><td>Gaming, payments and fintech, or forex (labelled test). AI classifies, with a Claygent fallback</td></tr>
+        <tr><td>Licence</td><td>Gaming only: looked up against the Lagos licence register. Unknown goes to a person</td></tr>
+        <tr><td>Exclusions</td><td>Competitors, current customers, partners, recruiters, open deals, 90-day cooldown</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3>Routing: nine cells, one angle each</h3>
+    <p class="muted" style="margin-bottom:16px">Role type (from the job title) times segment gives nine cells. Each cell earns its own reason for the email, and the CFO always gets it, plus the Head of Payments when one exists.</p>
+    <div class="tbl"><table>
+      <tr><th></th><th>Gaming</th><th>Payments and fintech</th><th>Forex (test)</th></tr>
+      <tr><td><b>Payments leader</b></td><td>The new hire inherits the current payment stack</td><td>Rebuilding acquiring partners: one connection to 15 markets</td><td>Local deposits and withdrawals through one integration</td></tr>
+      <tr><td><b>Payments IC</b></td><td>Integration and reconciliation work can sit behind one API</td><td>Build product, not per-country plumbing</td><td>One API for client funding across markets</td></tr>
+      <tr><td><b>Regional leader</b></td><td>New market: payments become a configuration decision</td><td>Launch the new country on rails already running</td><td>Client funding live at launch</td></tr>
+    </table></div>
+  </div>
+</div></section>
+
+<section id="system"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">03</div><div>
+    <h2>The system</h2>
+    <p>The whiteboard maps the system as built, in three phases. Each step below matches a numbered box on the board.</p>
+  </div></div>
+  <a class="board" href="https://miro.com/app/board/uXjVEG4PEpY=/" target="_blank" rel="noopener">
+    <img src="assets/miro-board.png" alt="Miro whiteboard of the Cashonrails outbound GTM system, as built" onerror="this.closest('.board').style.display='none'">
+    <div class="board-cap"><span>Miro whiteboard: Cashonrails outbound GTM system, as built</span><span>Open the board &rarr;</span></div>
+  </a>
+
+  <div class="phase"><h3><span>Phase 1</span>Signal, source and enrichment</h3>
+    <div class="steps">
+      <div class="step"><div class="id">1A</div><b>Context OS</b><p>A Git repo that holds the ICP, personas, signal matrix, approved facts and the workflow spec. Nothing gets built or written until the spec is approved.</p><div class="tool">Claude Code, GitHub</div></div>
+      <div class="step"><div class="id">1B</div><b>Signal: hiring posts</b><p>Clay Find Jobs pulls payments and regional-leader posts from the last 30 days in the 15 markets. 187 posts, 0 credits.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">1C</div><b>Free job checks</b><p>Formulas check title, country, date, the exclusions list and a 90-day cooldown. 91 posts pass, 96 drop.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">1D</div><b>Enrich company</b><p>Domain, HQ, industry and size. Recruitment firms drop out here. 44 companies.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">1E</div><b>Segment with AI</b><p>Use AI reads the company description. A Claygent browses the site when it is unclear.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">1F</div><b>Licence gate</b><p>Gaming companies are looked up against the Lagos licence register: Pass, Fail or Unknown.</p><div class="tool">Clay</div></div>
+    </div>
+  </div>
+  <div class="phase"><h3><span>Phase 2</span>ICP decisions, routing and people</h3>
+    <div class="steps four">
+      <div class="step gate"><div class="id">2A</div><b>ICP fit?</b><p>Anything unclear goes to a review view, never a guess: 2 segment reviews, 1 licence review, 29 dropped.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">2B</div><b>Route to a cell</b><p>Role type times segment picks one of nine angles. 9 companies are ready for people.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">2C</div><b>Find people</b><p>A people search scoped to the ready view finds the CFO and Head of Payments. 34 found, 14 chosen by seniority.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">2D</div><b>Email waterfall</b><p>Prospeo, LeadMagic, Icypeas, Findymail, then Wiza, stopping at the first verified hit. 13 emails for 8.4 credits.</p><div class="tool">Clay</div></div>
+    </div>
+  </div>
+  <div class="phase"><h3><span>Phase 3</span>Audiences, sequence, CRM handoff and automation</h3>
+    <div class="steps">
+      <div class="step gate"><div class="id">3A</div><b>Send-ready?</b><p>All checks passed, a verified email, not seen in 90 days. 11 contacts. The rest wait in Held or the research queue.</p><div class="tool">Clay</div></div>
+      <div class="step"><div class="id">3B</div><b>Clay Audiences</b><p>8 company and 4 people ICP audiences, plus the main and forex test audiences that feed the sequences.</p><div class="tool">Clay Audiences</div></div>
+      <div class="step"><div class="id">3N</div><b>n8n: Clay to Sheet</b><p>A webhook with header auth scores each lead hot, other or review, de-duplicates it and logs every run. Slack alerts on failure. 11 of 11 landed.</p><div class="tool">n8n</div></div>
+      <div class="step"><div class="id">3C</div><b>Clay Sequencer</b><p>3 emails in one thread, A/B variants, spam check 100. Drafted and waiting for sending inboxes.</p><div class="tool">Clay Sequencer</div></div>
+      <div class="step"><div class="id">3E</div><b>Sync to HubSpot</b><p>A positive reply finds or creates the company and contact with fit score, licence, segment and reply type.</p><div class="tool">Clay, HubSpot</div></div>
+      <div class="step"><div class="id">3F to 3G</div><b>MQL routing and pipeline</b><p>Fit 4 of 4 plus a positive reply becomes an MQL, owned by the CEO, with a call task within a working day. Deals move from Discovery held to Closed won only when KYC is approved.</p><div class="tool">HubSpot</div></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:22px">Weekly loop: every Monday the job search is re-run, and results and replies update the Context OS.</p>
+</div></section>
+
+<section id="build"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">04</div><div>
+    <h2>The build</h2>
+    <p>Screenshots from the live workspace. Prospect names, emails and company domains are blurred. Click any image to open it at full size.</p>
+  </div></div>
+  <div class="gallery">
+    <figure class="shot wide"><a href="assets/shots/clay-jobs.png" target="_blank"><img src="assets/shots/clay-jobs.png" alt="Clay Jobs table"></a><figcaption><b>Clay: Jobs table, "Passed job checks" view</b>91 of 187 posts pass the free title, country, date, exclusion and cooldown checks.</figcaption></figure>
+    <figure class="shot"><a href="assets/shots/clay-companies-ready.png" target="_blank"><img src="assets/shots/clay-companies-ready.png" alt="Clay Companies ready view"></a><figcaption><b>Clay: Companies, "Ready for people"</b>9 of 44 companies, with hiring cluster and role type worked out by formula.</figcaption></figure>
+    <figure class="shot"><a href="assets/shots/clay-audiences.png" target="_blank"><img src="assets/shots/clay-audiences.png" alt="Clay Audiences companies and segments"></a><figcaption><b>Clay Audiences: companies and saved segments</b>Segments built from the ICP: Primary gaming, Primary payment aggregators, Exploring, In cooldown, Excluded.</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/clay-contacts-waterfall.png" target="_blank"><img src="assets/shots/clay-contacts-waterfall.png" alt="Clay email waterfall"></a><figcaption><b>Clay: the email waterfall</b>Each provider only runs when the one before it found nothing, so we never pay twice for one email.</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/clay-contacts-gates.png" target="_blank"><img src="assets/shots/clay-contacts-gates.png" alt="Clay email checks and send gate"></a><figcaption><b>Clay: email checks and the send gate</b>Domain check, suppression match and review flag feed one "Ready to Contact?" gate.</figcaption></figure>
+    <figure class="shot"><a href="assets/shots/clay-sequencer.png" target="_blank"><img src="assets/shots/clay-sequencer.png" alt="Clay Sequencer"></a><figcaption><b>Clay Sequencer: Workflow B main sequence</b>Draft, 3 emails, variants A and B, spam check 100 on both.</figcaption></figure>
+    <figure class="shot"><a href="assets/shots/clay-contacts-n8n.png" target="_blank"><img src="assets/shots/clay-contacts-n8n.png" alt="Clay push columns"></a><figcaption><b>Clay: pushes to Audiences and n8n</b>Every send-ready contact pushed to the ICP audiences and posted to n8n with status 200.</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/n8n-clay-to-sheet.png" target="_blank"><img src="assets/shots/n8n-clay-to-sheet.png" alt="n8n workflow canvas"></a><figcaption><b>n8n: COR | Signals | Clay to Sheet</b>18 nodes: webhook, scoring and routing code, a duplicate check across three tabs, writes to Interested, Suppression or Review, a run log, and Slack alerts on every failure path. Rendered from the exported workflow.</figcaption></figure>
+    <figure class="shot wide" id="hubspot-shot"><a href="assets/shots/hubspot-pipeline.png" target="_blank"><img src="assets/shots/hubspot-pipeline.png" alt="HubSpot deal pipeline" onerror="this.closest('figure').style.display='none'"></a><figcaption><b>HubSpot: buyer-led deal pipeline and MQL workflow</b>Discovery held, Account created, Integrating, Closed won (KYC approved), Closed lost.</figcaption></figure>
+  </div>
+  <div class="links">
+    <a class="btn" href="https://miro.com/app/board/uXjVEG4PEpY=/" target="_blank" rel="noopener">Miro board</a>
+    <a class="btn ghost" id="repo-link" href="#" target="_blank" rel="noopener">Showcase repo on GitHub</a>
+  </div>
+</div></section>
+
+<section id="decisions"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">05</div><div>
+    <h2>Key decisions and trade-offs</h2>
+    <p>The calls that shaped the system, and what each one cost.</p>
+  </div></div>
+  <div class="tbl"><table>
+    <tr><th style="width:26%">Decision</th><th>Why</th><th style="width:30%">Trade-off</th></tr>
+    <tr><td><b>Signal first, ICP second</b></td><td>A list of fits with no reason to talk now is just a list. Starting from a hiring signal gives every email a timely reason.</td><td>Volume is capped by how many companies hire in a month (about 10 to 35 expected).</td></tr>
+    <tr><td><b>Email only, LinkedIn paused</b></td><td>One channel done properly before two done badly. LinkedIn DMs are written and ready if sales wants them.</td><td>Fewer touches per account.</td></tr>
+    <tr><td><b>Clay Sequencer over Instantly</b></td><td>It lives inside Clay, so there is no extra tool or API connection, and leads flow straight from Audiences.</td><td>Spintax cannot hold a lead variable, so those spots became an A/B test.</td></tr>
+    <tr><td><b>Never guess a score</b></td><td>Unclear segment, unknown licence or missing email goes to a person, not into a sequence.</td><td>Some manual review every week.</td></tr>
+    <tr><td><b>KYC as a property, not a pipeline stage</b></td><td>The pipeline follows what the buyer does. KYC can happen at any point, so it gates Closed won instead of being a stage.</td><td>Reps must keep one more property up to date.</td></tr>
+    <tr><td><b>CFO always, Head of Payments too</b></td><td>The CFO signs. If the open role is the Head of Payments' own job, only the CFO gets the email, because that person may be the one leaving.</td><td>Smaller reach per company.</td></tr>
+  </table></div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">06</div><div>
+    <h2>How I built it</h2>
+    <p>I worked with Claude Code inside a Context OS: one repo that holds everything the system needs to know, so every build and every line of copy starts from the same facts.</p>
+  </div></div>
+  <div class="cols">
+    <div class="card">
+      <h3>The Context OS</h3>
+      <ul>
+        <li>ICP, personas and a signal matrix, each with sources.</li>
+        <li>An approved facts file. Copy can only use claims from it, so nothing gets invented.</li>
+        <li>A workflow spec with approval gates: structure first, then copy, then build.</li>
+        <li>A weekly work log of every change.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Guardrails</h3>
+      <ul>
+        <li>Prove every paid column on one row before running a batch.</li>
+        <li>Check credit cost before spending, and audit it after.</li>
+        <li>No prospect names or emails in the repo.</li>
+        <li>Webhook secured with header auth, held in a connection, never in plain text.</li>
+        <li>A person approves every send.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">07</div><div>
+    <h2>What worked and what broke</h2>
+    <p>Real numbers from the live tables, then the failures and what I changed.</p>
+  </div></div>
+  <div class="cols">
+    <div class="card">
+      <h3>The funnel</h3>
+      <div class="funnel">
+        <div class="bar"><span>Job posts pulled</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">187</span></div>
+        <div class="bar"><span>Passed job checks</span><div class="track"><div class="fill" style="width:48.7%"></div></div><span class="v">91</span></div>
+        <div class="bar"><span>Companies enriched</span><div class="track"><div class="fill" style="width:23.5%"></div></div><span class="v">44</span></div>
+        <div class="bar"><span>People found</span><div class="track"><div class="fill" style="width:18.2%"></div></div><span class="v">34</span></div>
+        <div class="bar"><span>People chosen</span><div class="track"><div class="fill" style="width:7.5%"></div></div><span class="v">14</span></div>
+        <div class="bar"><span>Work emails found</span><div class="track"><div class="fill" style="width:7%"></div></div><span class="v">13</span></div>
+        <div class="bar"><span>Ready to contact</span><div class="track"><div class="fill" style="width:5.9%"></div></div><span class="v">11</span></div>
+        <div class="bar"><span>Companies ready</span><div class="track"><div class="fill" style="width:4.8%"></div></div><span class="v">9</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Where the 39.6 credits went</h3>
+      <table>
+        <tr><th>Item</th><th style="text-align:right">Credits</th></tr>
+        <tr><td>Company, people and job enrichment</td><td style="text-align:right">25.5</td></tr>
+        <tr><td>AI segment classification</td><td style="text-align:right">5.4</td></tr>
+        <tr><td>Email waterfall (5 providers)</td><td style="text-align:right">8.4</td></tr>
+        <tr><td>Other Clay actions</td><td style="text-align:right">0.3</td></tr>
+        <tr><td><b>Total, Nov and Dec 2026</b></td><td style="text-align:right"><b>39.6</b></td></tr>
+      </table>
+      <p class="note" style="margin-top:12px">About 0.65 credits per verified email. Sources: Clay workspace credit report, read 4 December 2026.</p>
+    </div>
+  </div>
+
+  <h3 style="margin:40px 0 16px">What worked</h3>
+  <div class="cols">
+    <div class="card"><ul>
+      <li>The free signal: 187 posts and 91 qualified ones for 0 credits.</li>
+      <li>The waterfall found an email for 13 of the 14 people chosen.</li>
+      <li>The HubSpot handoff passed end to end: a positive reply created the company and contact, the workflow set MQL, owner and date, and a repeat reply updated the same contact with no duplicate.</li>
+    </ul></div>
+    <div class="card"><ul>
+      <li>The n8n workflow survived an awkward-row test (text scores, "null" values, a 60,000-character company name, duplicates) after fixes, and all 11 live leads landed.</li>
+      <li>Campaign QA against the spec: 0 fails, 4 warnings.</li>
+      <li>Both sequences scored 100 on spam check.</li>
+    </ul></div>
+  </div>
+
+  <h3 style="margin:40px 0 16px">What broke, and the fix</h3>
+  <div class="broke">
+    <div class="row"><div class="what"><span class="lbl">Broke</span>Clay yes/no formulas return the text "true" or "false", so checks that compared them as true or false always failed.</div><div class="fix"><span class="lbl">Fix</span>Every check now compares the value as text. Logged as a rule for future builds.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>HubSpot write columns saved without a run rule on an auto-run table fired on sample rows and created 6 blank companies and 2 contacts in the test portal.</div><div class="fix"><span class="lbl">Fix</span>Run rules set before any write column is saved; junk records deleted.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>n8n go-live lost 3 of 5 leads: parallel Google Sheets appends wrote over the same row.</div><div class="fix"><span class="lbl">Fix</span>Changed the append mode and re-sent the 3 one at a time. All 11 leads have landed since.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>The job-title cleaner cut "Payments" off titles like "Senior Product Manager - Payments Platform", which is the word the whole angle rests on.</div><div class="fix"><span class="lbl">Fix</span>Titles are kept as posted; only location, work mode, contract type and codes are removed.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>Clay's job data is thin for African betting operators: only 2 gaming companies in 30 days.</div><div class="fix"><span class="lbl">Fix (planned)</span>Add local job boards and a gaming job board as v2 sources, imported into the same Jobs table.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>No de-duplication on Companies (one company appeared 4 times) and one company was enriched as the wrong business.</div><div class="fix"><span class="lbl">Fix (open)</span>Duplicates are flagged for deletion, and the wrong match is set to be corrected by hand. A de-duplication step on domain is on the next-build list.</div></div>
+  </div>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <div class="sec-head"><div class="sec-num">08</div><div>
+    <h2>What I would do next</h2>
+    <p>The system is built and tested. These are the steps that turn it into a running engine, then scale it.</p>
+  </div></div>
+  <div class="next">
+    <div class="card"><h3>Launch safely</h3><p>Connect sending inboxes, run an inbox placement test, send to 1 contact, then the first 10, with a person approving each batch.</p></div>
+    <div class="card"><h3>A real 0 to 4 fit score</h3><p>Today Clay sends 4 or blank. One column per ICP check would make the score honest and let n8n fill the Suppression tab.</p></div>
+    <div class="card"><h3>Close the reply loop</h3><p>Sync every reply type (not just positive) from Sequencer to HubSpot, so objections and "not now" dates feed the weekly loop.</p></div>
+    <div class="card"><h3>More signals on the same rails</h3><p>Market-entry news and licence-register changes (Ghana and Lagos) as n8n jobs that write into the same tables.</p></div>
+    <div class="card"><h3>Fix gaming coverage</h3><p>Local job boards as v2 sources, because gaming is a primary segment and Clay alone finds too few posts.</p></div>
+    <div class="card"><h3>Scale by keyword swap</h3><p>The same build serves fintech, forex and DTC by changing title keywords and the segment list, with the forex test reviewed before it grows.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Built by Olly Ossai. Data as of 4 December 2026. Prospect names, emails and domains are blurred.</span>
+  <span>Company facts: <a href="https://www.cashonrails.com/" target="_blank" rel="noopener">cashonrails.com</a></span>
+</div></footer>
+
+</body>
+</html>

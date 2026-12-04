@@ -1,0 +1,384 @@
+{
+  "title": "Cashonrails: outbound GTM system, as built",
+  "subtitle": "Workflow B (payments and regional hiring signal), as built 2026-11-18 to 2026-12-04. Row 1 reads left to right, row 2 right to left, row 3 left to right. Live counts from Clay on 2026-12-04.",
+  "rows": [
+    {
+      "title": "Signal, source and enrichment",
+      "direction": "ltr",
+      "columns": [
+        "1A",
+        "1B",
+        "1C",
+        "1D",
+        "1E",
+        "1F"
+      ]
+    },
+    {
+      "title": "ICP decisions, routing and people",
+      "direction": "rtl",
+      "columns": [
+        "2A",
+        "2B",
+        [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "2C",
+        "2D"
+      ]
+    },
+    {
+      "title": "Audiences, sequence, CRM handoff and automation",
+      "direction": "ltr",
+      "columns": [
+        "3A",
+        [
+          "3B",
+          "3N"
+        ],
+        "3C",
+        "3D",
+        "3E",
+        "3F",
+        "3G"
+      ]
+    }
+  ],
+  "nodes": {
+    "1A": {
+      "kind": "start",
+      "title": "Context OS",
+      "sub": [
+        "ICP, personas, signal matrix",
+        "Approved facts and copy",
+        "Workflow spec (gated)"
+      ],
+      "tools": [
+        "claude_code",
+        "github"
+      ],
+      "w": 300
+    },
+    "1B": {
+      "kind": "step",
+      "title": "Signal: hiring posts",
+      "sub": [
+        "Payments or regional leader roles",
+        "15 covered markets, last 30 days",
+        "Clay Find Jobs, 0 credits",
+        "187 posts pulled"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "1C": {
+      "kind": "step",
+      "title": "Free job checks",
+      "sub": [
+        "Title rule S1, country map S5",
+        "Exclusions (31 domains)",
+        "90-day Seen check",
+        "91 passed, 96 dropped"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "1D": {
+      "kind": "step",
+      "title": "Enrich company",
+      "sub": [
+        "Domain, HQ, industry, size",
+        "Recruiter firms dropped",
+        "44 companies"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "1E": {
+      "kind": "step",
+      "title": "Segment with AI",
+      "sub": [
+        "Use AI on description",
+        "Claygent fallback on unclear",
+        "Gaming, payments, forex test"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "1F": {
+      "kind": "step",
+      "title": "Licence gate",
+      "sub": [
+        "Gaming only",
+        "Lookup on LSLGA register (11)",
+        "Pass, Fail or Unknown"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "2A": {
+      "kind": "decision",
+      "title": "ICP fit?"
+    },
+    "rev1": {
+      "kind": "exit",
+      "title": "Review queues",
+      "sub": "Segment review 2, Licence review 1, Dropped 29",
+      "below": "2A"
+    },
+    "2B": {
+      "kind": "step",
+      "title": "Route to a cell",
+      "sub": [
+        "Role type x segment",
+        "9 cells, one angle each",
+        "9 companies ready"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "c1": {
+      "kind": "branch",
+      "title": "Payments leader",
+      "sub": "Inherits the stack"
+    },
+    "c2": {
+      "kind": "branch",
+      "title": "Payments IC",
+      "sub": "Integration and reconciliation work"
+    },
+    "c3": {
+      "kind": "branch",
+      "title": "Regional leader",
+      "sub": "New market, payments decided now"
+    },
+    "2C": {
+      "kind": "step",
+      "title": "Find people",
+      "sub": [
+        "CFO always, Head of Payments too",
+        "Scoped to Ready for people view",
+        "34 found, 14 chosen"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "2D": {
+      "kind": "step",
+      "title": "Email waterfall",
+      "sub": [
+        "Prospeo, LeadMagic, Icypeas,",
+        "Findymail, Wiza; stop at first hit",
+        "13 work emails, 8.4 credits"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "rq": {
+      "kind": "exit",
+      "title": "Held or research",
+      "sub": "No verified email: 4 companies researched by hand",
+      "below": "3A"
+    },
+    "3A": {
+      "kind": "decision",
+      "title": "Send-ready?"
+    },
+    "3B": {
+      "kind": "step",
+      "title": "Clay Audiences",
+      "sub": [
+        "8 company and 4 people ICP audiences",
+        "Main and forex test audiences"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "3N": {
+      "kind": "step",
+      "title": "n8n: Clay to Sheet",
+      "sub": [
+        "Webhook with header auth",
+        "Hot, other, review tabs",
+        "Slack alert on failure",
+        "11 of 11 leads landed"
+      ],
+      "tools": [
+        "n8n"
+      ]
+    },
+    "3C": {
+      "kind": "step",
+      "title": "Clay Sequencer",
+      "sub": [
+        "3 emails, A/B variants",
+        "Main and forex test",
+        "Draft: no inboxes yet"
+      ],
+      "tools": [
+        "clay"
+      ]
+    },
+    "3D": {
+      "kind": "decision",
+      "title": "Positive reply?"
+    },
+    "3E": {
+      "kind": "step",
+      "title": "Sync to HubSpot",
+      "sub": [
+        "Campaign events table",
+        "Find or create company, contact",
+        "Fit, licence, reply type"
+      ],
+      "tools": [
+        "clay",
+        "hubspot"
+      ]
+    },
+    "3F": {
+      "kind": "step",
+      "title": "MQL routing",
+      "sub": [
+        "Fit 4/4 + positive reply = MQL",
+        "Owner: CEO, call in 1 working day",
+        "Unknown fit goes to review"
+      ],
+      "tools": [
+        "hubspot"
+      ]
+    },
+    "3G": {
+      "kind": "start",
+      "title": "Deal pipeline",
+      "sub": [
+        "Discovery held",
+        "Account created",
+        "Integrating",
+        "Closed won (KYC approved)"
+      ],
+      "tools": [
+        "hubspot"
+      ],
+      "align": "bottom"
+    }
+  },
+  "edges": [
+    [
+      "1A",
+      "1B"
+    ],
+    [
+      "1B",
+      "1C"
+    ],
+    [
+      "1C",
+      "1D"
+    ],
+    [
+      "1D",
+      "1E"
+    ],
+    [
+      "1E",
+      "1F"
+    ],
+    [
+      "1F",
+      "2A"
+    ],
+    [
+      "2A",
+      "2B",
+      "Yes"
+    ],
+    [
+      "2A",
+      "rev1",
+      "No"
+    ],
+    [
+      "2B",
+      "c1"
+    ],
+    [
+      "2B",
+      "c2"
+    ],
+    [
+      "2B",
+      "c3"
+    ],
+    [
+      "c1",
+      "2C"
+    ],
+    [
+      "c2",
+      "2C"
+    ],
+    [
+      "c3",
+      "2C"
+    ],
+    [
+      "2C",
+      "2D"
+    ],
+    [
+      "2D",
+      "3A"
+    ],
+    [
+      "3A",
+      "3B"
+    ],
+    [
+      "3A",
+      "3N"
+    ],
+    [
+      "3B",
+      "3C"
+    ],
+    [
+      "3C",
+      "3D"
+    ],
+    [
+      "3D",
+      "3E",
+      "Yes"
+    ],
+    [
+      "3E",
+      "3F"
+    ],
+    [
+      "3F",
+      "3G"
+    ],
+    [
+      "3A",
+      "rq",
+      "No"
+    ]
+  ],
+  "loop": {
+    "from": "3G",
+    "to": "1A",
+    "label": "Weekly loop: Monday re-run of Find Jobs, results and replies update the Context OS"
+  }
+}

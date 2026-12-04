@@ -265,8 +265,9 @@
       "sub": [
         "Discovery held",
         "Account created",
-        "Integrating",
-        "Closed won (KYC approved)"
+        "Integration",
+        "KYB and contract signing",
+        "Closed won"
       ],
       "tools": [
         "hubspot"

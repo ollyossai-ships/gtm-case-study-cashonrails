@@ -245,8 +245,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <p>The whiteboard maps the system as built, in three phases. Each step below matches a numbered box on the board.</p>
   </div></div>
   <a class="board" href="https://miro.com/app/board/uXjVEG4PEpY=/" target="_blank" rel="noopener">
-    <img src="assets/miro-board.png" alt="Miro whiteboard of the Cashonrails outbound GTM system, as built" onerror="this.closest('.board').style.display='none'">
-    <div class="board-cap"><span>Miro whiteboard: Cashonrails outbound GTM system, as built</span><span>Open the board &rarr;</span></div>
+    <img src="assets/miro-board.png" alt="Miro whiteboard of the Cashonrails outbound GTM system, as built" style="max-width:760px;margin:0 auto">
+    <img src="assets/miro-board-detail.png" alt="Detail of the whiteboard: ICP decisions, routing and people" style="border-top:1px solid var(--sand)">
+    <div class="board-cap"><span>Miro whiteboard, full board and a detail of rows 2 and 3</span><span>Open the board &rarr;</span></div>
   </a>
 
   <div class="phase"><h3><span>Phase 1</span>Signal, source and enrichment</h3>
@@ -274,7 +275,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="step"><div class="id">3N</div><b>n8n: Clay to Sheet</b><p>A webhook with header auth scores each lead hot, other or review, de-duplicates it and logs every run. Slack alerts on failure. 11 of 11 landed.</p><div class="tool">n8n</div></div>
       <div class="step"><div class="id">3C</div><b>Clay Sequencer</b><p>3 emails in one thread, A/B variants, spam check 100. Drafted and waiting for sending inboxes.</p><div class="tool">Clay Sequencer</div></div>
       <div class="step"><div class="id">3E</div><b>Sync to HubSpot</b><p>A positive reply finds or creates the company and contact with fit score, licence, segment and reply type.</p><div class="tool">Clay, HubSpot</div></div>
-      <div class="step"><div class="id">3F to 3G</div><b>MQL routing and pipeline</b><p>Fit 4 of 4 plus a positive reply becomes an MQL, owned by the CEO, with a call task within a working day. Deals move from Discovery held to Closed won only when KYC is approved.</p><div class="tool">HubSpot</div></div>
+      <div class="step"><div class="id">3F to 3G</div><b>MQL routing and pipeline</b><p>Fit 4 of 4 plus a positive reply becomes an MQL, owned by the CEO, with a call task within a working day. Deals move through Discovery held, Account created, Integration, KYB and contract signing, then Closed won.</p><div class="tool">HubSpot</div></div>
     </div>
   </div>
   <p class="note" style="margin-top:22px">Weekly loop: every Monday the job search is re-run, and results and replies update the Context OS.</p>
@@ -294,7 +295,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <figure class="shot"><a href="assets/shots/clay-sequencer.png" target="_blank"><img src="assets/shots/clay-sequencer.png" alt="Clay Sequencer"></a><figcaption><b>Clay Sequencer: Workflow B main sequence</b>Draft, 3 emails, variants A and B, spam check 100 on both.</figcaption></figure>
     <figure class="shot"><a href="assets/shots/clay-contacts-n8n.png" target="_blank"><img src="assets/shots/clay-contacts-n8n.png" alt="Clay push columns"></a><figcaption><b>Clay: pushes to Audiences and n8n</b>Every send-ready contact pushed to the ICP audiences and posted to n8n with status 200.</figcaption></figure>
     <figure class="shot wide"><a href="assets/shots/n8n-clay-to-sheet.png" target="_blank"><img src="assets/shots/n8n-clay-to-sheet.png" alt="n8n workflow canvas"></a><figcaption><b>n8n: COR | Signals | Clay to Sheet</b>18 nodes: webhook, scoring and routing code, a duplicate check across three tabs, writes to Interested, Suppression or Review, a run log, and Slack alerts on every failure path. Rendered from the exported workflow.</figcaption></figure>
-    <figure class="shot wide" id="hubspot-shot"><a href="assets/shots/hubspot-pipeline.png" target="_blank"><img src="assets/shots/hubspot-pipeline.png" alt="HubSpot deal pipeline" onerror="this.closest('figure').style.display='none'"></a><figcaption><b>HubSpot: buyer-led deal pipeline and MQL workflow</b>Discovery held, Account created, Integrating, Closed won (KYC approved), Closed lost.</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/hubspot-mql-workflow.png" target="_blank"><img src="assets/shots/hubspot-mql-workflow.png" alt="HubSpot MQL routing workflow"></a><figcaption><b>HubSpot: MQL routing workflow</b>Branches for contacts already in sales, licence fail (suppress), licence unknown (review task), fit 4 of 4 (MQL, owner, call task unless called recently) and fit unknown (review task).</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/hubspot-pipeline.png" target="_blank"><img src="assets/shots/hubspot-pipeline.png" alt="HubSpot deal pipeline"></a><figcaption><b>HubSpot: buyer-led deal pipeline</b>Discovery held, Account created, Integration, KYB and contract signing, Closed won. Empty until the first reply comes in.</figcaption></figure>
   </div>
   <div class="links">
     <a class="btn" href="https://miro.com/app/board/uXjVEG4PEpY=/" target="_blank" rel="noopener">Miro board</a>
@@ -314,7 +316,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <tr><td><b>Email only, LinkedIn paused</b></td><td>One channel done properly before two done badly. LinkedIn DMs are written and ready if sales wants them.</td><td>Fewer touches per account.</td></tr>
     <tr><td><b>Clay Sequencer over Instantly</b></td><td>It lives inside Clay, so there is no extra tool or API connection, and leads flow straight from Audiences.</td><td>Spintax cannot hold a lead variable, so those spots became an A/B test.</td></tr>
     <tr><td><b>Never guess a score</b></td><td>Unclear segment, unknown licence or missing email goes to a person, not into a sequence.</td><td>Some manual review every week.</td></tr>
-    <tr><td><b>KYC as a property, not a pipeline stage</b></td><td>The pipeline follows what the buyer does. KYC can happen at any point, so it gates Closed won instead of being a stage.</td><td>Reps must keep one more property up to date.</td></tr>
+    <tr><td><b>Buyer-led pipeline stages</b></td><td>Each stage is something the buyer has done (held discovery, created an account, started integrating, signed KYB and contract), so a stage move is evidence, not a rep&#39;s guess.</td><td>Some stage moves depend on product events that still need a sync from the dashboard.</td></tr>
     <tr><td><b>CFO always, Head of Payments too</b></td><td>The CFO signs. If the open role is the Head of Payments' own job, only the CFO gets the email, because that person may be the one leaving.</td><td>Smaller reach per company.</td></tr>
   </table></div>
 </div></section>

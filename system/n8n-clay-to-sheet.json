@@ -5,7 +5,8 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "clay-leads",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "name": "Clay lead in",
       "type": "n8n-nodes-base.webhook",
@@ -13,7 +14,12 @@
       "position": [
         0,
         208
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Header Auth account"
+        }
+      }
     },
     {
       "parameters": {

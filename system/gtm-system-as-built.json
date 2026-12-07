@@ -209,7 +209,7 @@
       "kind": "step",
       "title": "n8n: Clay to Sheet",
       "sub": [
-        "Webhook with header auth",
+        "Webhook from Clay",
         "Hot, other, review tabs",
         "Slack alert on failure",
         "11 of 11 leads landed"

@@ -271,7 +271,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="steps">
       <div class="step gate"><div class="id">3A</div><b>Send-ready?</b><p>All checks passed, a verified email, not seen in 90 days. 11 contacts. The rest wait in Held or the research queue.</p><div class="tool">Clay</div></div>
       <div class="step"><div class="id">3B</div><b>Clay Audiences</b><p>8 company and 4 people ICP audiences, plus the main and forex test audiences that feed the sequences.</p><div class="tool">Clay Audiences</div></div>
-      <div class="step"><div class="id">3N</div><b>n8n: Clay to Sheet</b><p>A webhook with header auth scores each lead hot, other or review, de-duplicates it and logs every run. Slack alerts on failure. 11 of 11 landed.</p><div class="tool">n8n</div></div>
+      <div class="step"><div class="id">3N</div><b>n8n: Clay to Sheet</b><p>A webhook from Clay scores each lead hot, other or review, writes it to the matching Google Sheet tab and logs every run. Slack alerts on failure. 11 of 11 landed.</p><div class="tool">n8n</div></div>
       <div class="step"><div class="id">3C</div><b>Clay Sequencer</b><p>3 emails in one thread, A/B variants, spam check 100. Drafted and waiting for sending inboxes.</p><div class="tool">Clay Sequencer</div></div>
       <div class="step"><div class="id">3E</div><b>Sync to HubSpot</b><p>A positive reply finds or creates the company and contact with fit score, licence, segment and reply type.</p><div class="tool">Clay, HubSpot</div></div>
       <div class="step"><div class="id">3F to 3G</div><b>MQL routing and pipeline</b><p>Fit 4 of 4 plus a positive reply becomes an MQL, owned by the CEO, with a call task within a working day. Deals move through Discovery held, Account created, Integration, KYB and contract signing, then Closed won.</p><div class="tool">HubSpot</div></div>
@@ -293,7 +293,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <figure class="shot wide"><a href="assets/shots/clay-contacts-gates.png" target="_blank"><img src="assets/shots/clay-contacts-gates.png" alt="Clay email checks and send gate"></a><figcaption><b>Clay: email checks and the send gate</b>Domain check, suppression match and review flag feed one "Ready to Contact?" gate.</figcaption></figure>
     <figure class="shot"><a href="assets/shots/clay-sequencer.png" target="_blank"><img src="assets/shots/clay-sequencer.png" alt="Clay Sequencer"></a><figcaption><b>Clay Sequencer: Workflow B main sequence</b>Draft, 3 emails, variants A and B, spam check 100 on both.</figcaption></figure>
     <figure class="shot"><a href="assets/shots/clay-contacts-n8n.png" target="_blank"><img src="assets/shots/clay-contacts-n8n.png" alt="Clay push columns"></a><figcaption><b>Clay: pushes to Audiences and n8n</b>Every send-ready contact pushed to the ICP audiences and posted to n8n with status 200.</figcaption></figure>
-    <figure class="shot wide"><a href="assets/shots/n8n-clay-to-sheet.png" target="_blank"><img src="assets/shots/n8n-clay-to-sheet.png" alt="n8n workflow canvas"></a><figcaption><b>n8n: COR | Signals | Clay to Sheet</b>18 nodes: webhook, scoring and routing code, a duplicate check across three tabs, writes to Interested, Suppression or Review, a run log, and Slack alerts on every failure path. Rendered from the exported workflow.</figcaption></figure>
+    <figure class="shot wide"><a href="assets/shots/n8n-clay-to-sheet.png" target="_blank"><img src="assets/shots/n8n-clay-to-sheet.png" alt="n8n workflow canvas"></a><figcaption><b>n8n: COR | Signals | Clay to Sheet</b>13 nodes: webhook, scoring and routing code, writes to Interested, Suppression or Review, a run log, and Slack alerts on every failure path. Rendered from the live workflow, exported from n8n on 7 December 2026.</figcaption></figure>
     <figure class="shot wide"><a href="assets/shots/hubspot-mql-workflow.png" target="_blank"><img src="assets/shots/hubspot-mql-workflow.png" alt="HubSpot MQL routing workflow"></a><figcaption><b>HubSpot: MQL routing workflow</b>Branches for contacts already in sales, licence fail (suppress), licence unknown (review task), fit 4 of 4 (MQL, owner, call task unless called recently) and fit unknown (review task).</figcaption></figure>
     <figure class="shot wide"><a href="assets/shots/hubspot-pipeline.png" target="_blank"><img src="assets/shots/hubspot-pipeline.png" alt="HubSpot deal pipeline"></a><figcaption><b>HubSpot: buyer-led deal pipeline</b>Discovery held, Account created, Integration, KYB and contract signing, Closed won. Empty until the first reply comes in.</figcaption></figure>
   </div>
@@ -341,7 +341,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <li>Prove every paid column on one row before running a batch.</li>
         <li>Check credit cost before spending, and audit it after.</li>
         <li>No prospect names or emails in the repo.</li>
-        <li>Webhook secured with header auth, held in a connection, never in plain text.</li>
+        <li>Secrets stay in n8n and Clay connections, never in the repo or on this page.</li>
         <li>A person approves every send.</li>
       </ul>
     </div>
@@ -389,7 +389,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <li>The HubSpot handoff passed end to end: a positive reply created the company and contact, the workflow set MQL, owner and date, and a repeat reply updated the same contact with no duplicate.</li>
     </ul></div>
     <div class="card"><ul>
-      <li>The n8n workflow survived an awkward-row test (text scores, "null" values, a 60,000-character company name, duplicates) after fixes, and all 11 live leads landed.</li>
+      <li>All 11 live leads landed in the right Google Sheet tab through n8n, and every run is logged.</li>
       <li>Campaign QA against the spec: 0 fails, 4 warnings.</li>
       <li>Both sequences scored 100 on spam check.</li>
     </ul></div>
@@ -400,6 +400,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="row"><div class="what"><span class="lbl">Broke</span>Clay yes/no formulas return the text "true" or "false", so checks that compared them as true or false always failed.</div><div class="fix"><span class="lbl">Fix</span>Every check now compares the value as text. Logged as a rule for future builds.</div></div>
     <div class="row"><div class="what"><span class="lbl">Broke</span>HubSpot write columns saved without a run rule on an auto-run table fired on sample rows and created 6 blank companies and 2 contacts in the test portal.</div><div class="fix"><span class="lbl">Fix</span>Run rules set before any write column is saved; junk records deleted.</div></div>
     <div class="row"><div class="what"><span class="lbl">Broke</span>n8n go-live lost 3 of 5 leads: parallel Google Sheets appends wrote over the same row.</div><div class="fix"><span class="lbl">Fix</span>Changed the append mode and re-sent the 3 one at a time. All 11 leads have landed since.</div></div>
+    <div class="row"><div class="what"><span class="lbl">Broke</span>An awkward-row test on the n8n workflow (text scores, "null" values, a 60,000-character company name, duplicate emails) broke four checks.</div><div class="fix"><span class="lbl">Fix (built, not live)</span>A hardened version with strict score parsing, placeholder handling, length caps, a duplicate check across the three tabs and header auth on the webhook is built and validated. The live workflow runs the simpler version until I swap it in.</div></div>
     <div class="row"><div class="what"><span class="lbl">Broke</span>The job-title cleaner cut "Payments" off titles like "Senior Product Manager - Payments Platform", which is the word the whole angle rests on.</div><div class="fix"><span class="lbl">Fix</span>Titles are kept as posted; only location, work mode, contract type and codes are removed.</div></div>
     <div class="row"><div class="what"><span class="lbl">Broke</span>Clay's job data is thin for African betting operators: only 2 gaming companies in 30 days.</div><div class="fix"><span class="lbl">Fix (planned)</span>Add local job boards and a gaming job board as v2 sources, imported into the same Jobs table.</div></div>
     <div class="row"><div class="what"><span class="lbl">Broke</span>No de-duplication on Companies (one company appeared 4 times) and one company was enriched as the wrong business.</div><div class="fix"><span class="lbl">Fix (open)</span>Duplicates are flagged for deletion, and the wrong match is set to be corrected by hand. A de-duplication step on domain is on the next-build list.</div></div>

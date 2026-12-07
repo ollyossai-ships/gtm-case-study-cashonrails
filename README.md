@@ -13,7 +13,7 @@ A portfolio case study by Olly Ossai. It covers the outbound GTM system I built 
 4. **People and emails.** The CFO always, plus the Head of Payments when there is one. A 5-provider email waterfall found 13 emails for the 14 people chosen.
 5. **Deliver.** Clay Audiences feed two Clay Sequencer sequences (drafted, waiting for sending inboxes).
 6. **Hand off.** A positive reply creates or updates the company and contact in HubSpot. A HubSpot workflow sets MQL, assigns the owner and creates a call task.
-7. **Automate.** An n8n workflow takes each send-ready lead from Clay by webhook, scores it, removes duplicates, writes it to the right Google Sheet tab and alerts Slack on any failure.
+7. **Automate.** An n8n workflow takes each send-ready lead from Clay by webhook, scores it, writes it to the right Google Sheet tab and alerts Slack on any failure.
 
 ## What is in this repo
 

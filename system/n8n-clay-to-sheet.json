@@ -1,42 +1,34 @@
 {
-  "name": "[DEV] COR | Signals | Clay to Sheet",
+  "name": "COR | Signals | Clay to Sheet",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "clay-leads",
-        "authentication": "headerAuth",
-        "responseMode": "onReceived",
-        "responseCode": 200,
         "options": {}
       },
-      "id": "a1f0c001-0000-4000-8000-000000000001",
       "name": "Clay lead in",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
         0,
-        0
+        208
       ]
     },
     {
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Clay posts leads with these fixed field names. Anything else is reported, never written.\n// fit_score is the ICP score from 0 to 4 (context/icp/icp.md section 5). 4 is hot.\nconst FIELDS = ['first_name', 'last_name', 'job_title', 'company', 'email', 'linkedin_url', 'fit_score'];\nconst REQUIRED = ['fit_score', 'email', 'company'];\n// Clay writes these when a column is empty. Treat them as empty, never as a value.\nconst PLACEHOLDERS = ['null', 'undefined', 'none', 'n/a', 'na', '-', '--'];\n// Longest value written to a cell. Sheets rejects cells over 50,000 characters, and long\n// values also break the Slack alert, so cut them here and say so in reasons.\nconst MAX_LEN = { company: 200, default: 500 };\n\nconst clean = (value) => {\n  if (value === undefined || value === null) return '';\n  const text = String(value).replace(/\\s+/g, ' ').trim();\n  return PLACEHOLDERS.includes(text.toLowerCase()) ? '' : text;\n};\n\nconst out = [];\n$input.all().forEach((item, index) => {\n  const raw = item.json.body;\n  const bodies = Array.isArray(raw) ? raw : [raw ?? {}];\n  for (const body of bodies) {\n    const lead = {};\n    const notes = [];\n\n    for (const key of FIELDS) {\n      let value = clean(body[key]);\n      const max = MAX_LEN[key] ?? MAX_LEN.default;\n      if (value.length > max) {\n        notes.push(key + ' cut from ' + value.length + ' to ' + max + ' characters');\n        value = value.slice(0, max);\n      }\n      lead[key] = value;\n    }\n    lead.email = lead.email.toLowerCase();\n\n    const extra = Object.keys(body).filter((key) => !FIELDS.includes(key));\n    if (extra.length > 0) {\n      notes.push('Extra field not written: ' + extra.map((key) => key + '=' + clean(body[key]).slice(0, 40)).join(', '));\n    }\n\n    let route;\n    let why;\n    const missing = REQUIRED.filter((key) => lead[key] === '');\n    if (missing.length > 0) {\n      // Never guess a score.\n      route = 'review';\n      why = 'Missing ' + missing.join(', ');\n    } else if (!/^\\d+$/.test(lead.fit_score)) {\n      route = 'review';\n      why = 'fit_score \"' + lead.fit_score + '\" is not a whole number';\n    } else {\n      const score = Number(lead.fit_score);\n      if (score > 4) {\n        route = 'review';\n        why = 'fit_score ' + score + ' is outside 0 to 4 (a 0 to 100 score?)';\n      } else {\n        route = score === 4 ? 'hot' : 'other';\n        why = score === 4 ? 'fit_score 4 of 4' : 'fit_score ' + score + ' of 4, below 4';\n        lead.fit_score = score;\n      }\n    }\n\n    out.push({ json: { ...lead, route, reasons: [why, ...notes].join('; ') }, pairedItem: { item: index } });\n  }\n});\nreturn out;\n"
+        "jsCode": "// Clay posts one lead per call. Field names are fixed by Clay:\n// first_name, last_name, job_title, company, email, linkedin_url, fit_score.\n// fit_score is the ICP score from 0 to 4 (context/icp/icp.md section 5). 4 is hot.\nconst FIELDS = [\"first_name\",\"last_name\",\"job_title\",\"company\",\"email\",\"linkedin_url\",\"fit_score\"];\nconst REQUIRED = ['fit_score', 'email', 'company'];\n\nreturn $input.all().map((item) => {\n  const body = item.json.body ?? {};\n  const lead = {};\n  for (const key of FIELDS) {\n    const value = body[key];\n    lead[key] = value === undefined || value === null ? '' : String(value).trim();\n  }\n\n  const missing = REQUIRED.filter((key) => lead[key] === '');\n  let route;\n  let reasons;\n\n  if (missing.length > 0) {\n    // Never guess a score: send to review and leave fit_score as received.\n    route = 'review';\n    reasons = 'Missing ' + missing.join(', ');\n  } else {\n    const score = Number(lead.fit_score);\n    if (!Number.isInteger(score) || score < 0 || score > 4) {\n      route = 'review';\n      reasons = 'fit_score \"' + lead.fit_score + '\" is not a whole number from 0 to 4';\n    } else if (score === 4) {\n      route = 'hot';\n      reasons = 'fit_score 4 of 4';\n      lead.fit_score = score;\n    } else {\n      route = 'other';\n      reasons = 'fit_score ' + score + ' of 4, below 4';\n      lead.fit_score = score;\n    }\n  }\n\n  return { json: { ...lead, route, reasons } };\n});"
       },
-      "id": "a1f0c001-0000-4000-8000-000000000002",
       "name": "Score and route",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         240,
-        0
+        208
       ]
     },
     {
       "parameters": {
-        "mode": "rules",
         "rules": {
           "values": [
             {
@@ -113,23 +105,20 @@
             }
           ]
         },
-        "looseTypeValidation": false,
         "options": {
           "fallbackOutput": 2
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000004",
       "name": "Route",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1200,
-        0
+        480,
+        208
       ]
     },
     {
       "parameters": {
-        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -226,19 +215,22 @@
           "useAppend": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000005",
       "name": "Write to Interested (hot)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1440,
-        -200
+        720,
+        0
       ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -335,19 +327,22 @@
           "useAppend": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000006",
       "name": "Write to Suppression (other)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1440,
-        0
+        720,
+        208
       ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -444,55 +439,59 @@
           "useAppend": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000007",
       "name": "Write to Review (missing or bad data)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1440,
-        200
+        720,
+        400
       ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {},
-      "id": "a1f0c001-0000-4000-8000-000000000008",
       "name": "On error",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        400
+        608
       ]
     },
     {
       "parameters": {
-        "resource": "message",
-        "operation": "post",
+        "authentication": "oAuth2",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
           "value": "#replies"
         },
-        "messageType": "text",
         "text": "=n8n error in {{ $json.workflow.name }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nTime: {{ $now.setZone('Africa/Lagos').toFormat('yyyy-MM-dd HH:mm') }} (Lagos)",
         "otherOptions": {
           "includeLinkToWorkflow": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000009",
       "name": "Alert #replies",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
         240,
-        400
-      ]
+        608
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
-        "mode": "manual",
         "assignments": {
           "assignments": [
             {
@@ -504,7 +503,7 @@
             {
               "id": "runs-route-1",
               "name": "route",
-              "value": "={{ $('Check duplicate').item.json.route }}",
+              "value": "={{ $('Score and route').item.json.route }}",
               "type": "string"
             },
             {
@@ -515,46 +514,45 @@
             }
           ]
         },
-        "includeOtherFields": false,
         "options": {}
       },
-      "id": "a1f0c001-0000-4000-8000-000000000011",
       "name": "Status: written",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1680,
-        -100
+        1200,
+        96
       ]
     },
     {
       "parameters": {
-        "resource": "message",
-        "operation": "post",
+        "authentication": "oAuth2",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
           "value": "#replies"
         },
-        "messageType": "text",
-        "text": "=Lead NOT saved to the {{ { hot: 'Interested', other: 'Suppression', review: 'Review' }[$('Check duplicate').item.json.route] }} tab. Add it by hand.\nError: {{ $('Status: failed').item.json.status }}\nLead: {{ JSON.stringify($('Check duplicate').item.json).slice(0, 3000) }}\nTime: {{ $now.setZone('Africa/Lagos').toFormat('yyyy-MM-dd HH:mm') }} (Lagos)",
+        "text": "=Lead NOT saved to the {{ { hot: 'Interested', other: 'Suppression', review: 'Review' }[$('Score and route').item.json.route] }} tab. Add it by hand.\nError: {{ $('Status: failed').item.json.status }}\nLead: {{ JSON.stringify($('Score and route').item.json) }}\nTime: {{ $now.setZone('Africa/Lagos').toFormat('yyyy-MM-dd HH:mm') }} (Lagos)",
         "otherOptions": {
           "includeLinkToWorkflow": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000021",
       "name": "Alert: lead not saved",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1920,
-        300
-      ]
+        1440,
+        496
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
-        "mode": "manual",
         "assignments": {
           "assignments": [
             {
@@ -566,7 +564,7 @@
             {
               "id": "runs-route-2",
               "name": "route",
-              "value": "={{ $('Check duplicate').item.json.route }}",
+              "value": "={{ $('Score and route').item.json.route }}",
               "type": "string"
             },
             {
@@ -577,21 +575,18 @@
             }
           ]
         },
-        "includeOtherFields": false,
         "options": {}
       },
-      "id": "a1f0c001-0000-4000-8000-000000000012",
       "name": "Status: failed",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1680,
-        200
+        1200,
+        400
       ]
     },
     {
       "parameters": {
-        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -644,187 +639,49 @@
           "convertFieldsToString": false
         },
         "options": {
-          "cellFormat": "RAW",
-          "useAppend": true
+          "cellFormat": "RAW"
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000030",
       "name": "Append to Runs",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1920,
-        0
+        1440,
+        208
       ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "resource": "message",
-        "operation": "post",
+        "authentication": "oAuth2",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
           "value": "#replies"
         },
-        "messageType": "text",
-        "text": "=Runs audit row NOT saved (the lead itself was handled).\nRoute: {{ $('Check duplicate').item.json.route }}\nError: {{ (typeof $json.error === 'object' && $json.error !== null ? ($json.error.message || JSON.stringify($json.error)) : ($json.error || 'unknown error')) }}\nTime: {{ $now.setZone('Africa/Lagos').toFormat('yyyy-MM-dd HH:mm') }} (Lagos)",
+        "text": "=Runs audit row NOT saved (the lead itself was handled).\nRoute: {{ $('Score and route').item.json.route }}\nError: {{ (typeof $json.error === 'object' && $json.error !== null ? ($json.error.message || JSON.stringify($json.error)) : ($json.error || 'unknown error')) }}\nTime: {{ $now.setZone('Africa/Lagos').toFormat('yyyy-MM-dd HH:mm') }} (Lagos)",
         "otherOptions": {
           "includeLinkToWorkflow": true
         }
       },
-      "id": "a1f0c001-0000-4000-8000-000000000022",
       "name": "Alert: audit row not saved",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2160,
-        150
-      ]
-    },
-    {
-      "parameters": {
-        "resource": "sheet",
-        "operation": "read",
-        "documentId": {
-          "__rl": true,
-          "mode": "list",
-          "value": ""
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Interested"
-        },
-        "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "email",
-              "lookupValue": "={{ $('Score and route').item.json.email || 'no-email-to-match' }}"
-            }
-          ]
-        },
-        "combineFilters": "AND",
-        "options": {
-          "returnFirstMatch": true
-        }
-      },
-      "id": "a1f0c001-0000-4000-8000-000000000041",
-      "name": "Find in Interested",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        480,
-        -200
+        1680,
+        352
       ],
-      "alwaysOutputData": true,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "resource": "sheet",
-        "operation": "read",
-        "documentId": {
-          "__rl": true,
-          "mode": "list",
-          "value": ""
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Suppression"
-        },
-        "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "email",
-              "lookupValue": "={{ $('Score and route').item.json.email || 'no-email-to-match' }}"
-            }
-          ]
-        },
-        "combineFilters": "AND",
-        "options": {
-          "returnFirstMatch": true
+      "credentials": {
+        "slackOAuth2Api": {
+          "name": "Slack account"
         }
-      },
-      "id": "a1f0c001-0000-4000-8000-000000000042",
-      "name": "Find in Suppression",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        480,
-        0
-      ],
-      "alwaysOutputData": true,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "resource": "sheet",
-        "operation": "read",
-        "documentId": {
-          "__rl": true,
-          "mode": "list",
-          "value": ""
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Review"
-        },
-        "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "email",
-              "lookupValue": "={{ $('Score and route').item.json.email || 'no-email-to-match' }}"
-            }
-          ]
-        },
-        "combineFilters": "AND",
-        "options": {
-          "returnFirstMatch": true
-        }
-      },
-      "id": "a1f0c001-0000-4000-8000-000000000043",
-      "name": "Find in Review",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        480,
-        200
-      ],
-      "alwaysOutputData": true,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Duplicate check. The three \"Find in\" nodes look the email up in each tab.\n// A duplicate goes to review instead of being written again. If a lookup fails,\n// the lead also goes to review: we can't tell, so we don't guess.\nconst TABS = { Interested: 'Find in Interested', Suppression: 'Find in Suppression', Review: 'Find in Review' };\nconst leads = $('Score and route').all();\n\nconst foundIn = new Map(); // email -> first tab it was found in\nconst failed = [];\nfor (const [tab, node] of Object.entries(TABS)) {\n  for (const row of $(node).all()) {\n    if (row.json.error) {\n      failed.push(tab + ' (' + String(row.json.error.message ?? row.json.error).slice(0, 120) + ')');\n      continue;\n    }\n    const email = String(row.json.email ?? '').trim().toLowerCase();\n    if (email && !foundIn.has(email)) foundIn.set(email, tab);\n  }\n}\n\nconst seenThisRun = new Set();\nreturn leads.map((item) => {\n  const lead = { ...item.json };\n  const email = lead.email;\n  if (email) {\n    let dup = '';\n    if (foundIn.has(email)) dup = 'Duplicate email: already in ' + foundIn.get(email) + ' tab';\n    else if (seenThisRun.has(email)) dup = 'Duplicate email: sent twice in this batch';\n    seenThisRun.add(email);\n\n    if (dup) {\n      lead.reasons = dup + ' (was ' + lead.route + ': ' + lead.reasons + ')';\n      lead.route = 'review';\n    } else if (failed.length > 0) {\n      lead.reasons = 'Duplicate check failed for ' + [...new Set(failed)].join(', ') + ' (was ' + lead.route + ': ' + lead.reasons + ')';\n      lead.route = 'review';\n    }\n  }\n  return { json: lead };\n});\n"
-      },
-      "id": "a1f0c001-0000-4000-8000-000000000044",
-      "name": "Check duplicate",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        960,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "mode": "append",
-        "numberInputs": 3
-      },
-      "id": "a1f0c001-0000-4000-8000-000000000045",
-      "name": "Wait for lookups",
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2,
-      "position": [
-        720,
-        0
-      ]
+      }
     }
   ],
   "connections": {
@@ -843,17 +700,7 @@
       "main": [
         [
           {
-            "node": "Find in Interested",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Find in Suppression",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Find in Review",
+            "node": "Route",
             "type": "main",
             "index": 0
           }
@@ -988,67 +835,10 @@
           }
         ]
       ]
-    },
-    "Find in Interested": {
-      "main": [
-        [
-          {
-            "node": "Wait for lookups",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Find in Suppression": {
-      "main": [
-        [
-          {
-            "node": "Wait for lookups",
-            "type": "main",
-            "index": 1
-          }
-        ]
-      ]
-    },
-    "Find in Review": {
-      "main": [
-        [
-          {
-            "node": "Wait for lookups",
-            "type": "main",
-            "index": 2
-          }
-        ]
-      ]
-    },
-    "Check duplicate": {
-      "main": [
-        [
-          {
-            "node": "Route",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait for lookups": {
-      "main": [
-        [
-          {
-            "node": "Check duplicate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Africa/Lagos",
-    "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "all"
+    "binaryMode": "separate"
   }
 }
